@@ -7,10 +7,13 @@ import { RunButtons } from './RunButtons.tsx';
 const style = document.createElement('style');
 style.textContent = `
   @keyframes workflow-spin { to { rotate: 1turn; } }
-  .workflow-run { transition: scale 100ms ease-out, filter 100ms ease-out; }
-  .workflow-run:hover { filter: brightness(1.08); }
-  .workflow-run:active { scale: 0.92; transition-duration: 0ms; }
-  @media (prefers-reduced-motion: reduce) { .workflow-run { transition: none; } }
+  .workflow-run { transition: scale 120ms cubic-bezier(0.22, 0.8, 0.24, 1), filter 120ms ease-out, background 160ms ease-out; }
+  .workflow-run:hover:not(:disabled) { filter: brightness(1.08); scale: 1.06; }
+  .workflow-run:active:not(:disabled) { scale: 0.94; transition-duration: 0ms; }
+  .workflow-run:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
+  .workflow-run[data-state='done'] svg, .workflow-run[data-state='error'] svg { animation: workflow-pop 180ms cubic-bezier(0.22, 0.8, 0.24, 1); }
+  @keyframes workflow-pop { from { scale: 0.5; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .workflow-run, .workflow-run svg { transition: none; animation: none; } }
 `;
 document.head.append(style);
 

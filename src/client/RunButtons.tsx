@@ -1,4 +1,4 @@
-// The Run buttons: a green square with a white play on the top-left corner
+// The Run buttons: a green tile with a play on the top-left corner
 // of every window that's a workflow's step, panning and zooming with the
 // canvas. A step says it is one (`workflow.step`: a Widgets panel with a
 // script to run; asked again with `workflow.hello` as this starts); a
@@ -15,11 +15,21 @@ type State = 'running' | 'done' | 'error';
 /** How long a tick or a failure stays before the play comes back (ms). */
 const SETTLE_MS = 1600;
 
-const COLORS: Record<State | 'idle', string> = {
-  idle: 'oklch(0.6 0.17 150)',
-  running: 'oklch(0.6 0.17 150)',
-  done: 'oklch(0.6 0.17 150)',
-  error: 'oklch(0.58 0.21 25)',
+/** The kit's named colours (a solid fill and the ink it carries), so the
+ * button is the app's green in light and in dark; the fallbacks are for a
+ * theme without them. */
+const COLORS: Record<State | 'idle', { fill: string; ink: string }> = {
+  idle: { fill: 'var(--green, oklch(0.6 0.17 150))', ink: 'var(--green-foreground, white)' },
+  running: { fill: 'var(--green, oklch(0.6 0.17 150))', ink: 'var(--green-foreground, white)' },
+  done: { fill: 'var(--green, oklch(0.6 0.17 150))', ink: 'var(--green-foreground, white)' },
+  error: { fill: 'var(--rose, oklch(0.58 0.21 25))', ink: 'var(--rose-foreground, white)' },
+};
+
+const LABEL: Record<State | 'idle', (title: string) => string> = {
+  idle: (t) => `Run ${t}`,
+  running: (t) => `${t} is running`,
+  done: (t) => `${t} ran`,
+  error: (t) => `${t} failed: its first Log says why`,
 };
 
 export function RunButtons({ host }: { host: Host }) {
@@ -28,7 +38,13 @@ export function RunButtons({ host }: { host: Host }) {
   const [steps, setSteps] = useState<ReadonlySet<number>>(new Set());
   const [states, setStates] = useState<ReadonlyMap<number, State>>(new Map());
 
+  // The view and the windows only while a window is a step: with no Run
+  // button to place, nothing here follows the canvas (each pan and zoom
+  // step was a render, and a message to this frame).
+  const any = steps.size > 0;
   useEffect(() => {
+    if (!any) return;
+    setView(host.canvas.view);
     const offView = host.on('view', setView);
     const offWindows = host.on('windows', () => setWindows([...host.canvas.windows]));
     setWindows([...host.canvas.windows]);
@@ -36,7 +52,7 @@ export function RunButtons({ host }: { host: Host }) {
       offView();
       offWindows();
     };
-  }, [host]);
+  }, [host, any]);
 
   useEffect(() => {
     const timers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -97,8 +113,9 @@ export function RunButtons({ host }: { host: Host }) {
             key={s.window}
             type="button"
             className="workflow-run"
-            title={state === 'running' ? 'Running' : `Run ${title}`}
-            aria-label={`Run ${title}`}
+            title={LABEL[state](title)}
+            aria-label={state === 'idle' ? `Run ${title}` : LABEL[state](title)}
+            data-state={state}
             disabled={state === 'running'}
             onClick={() => host.bus.publish('workflow.run', { window: s.window }).catch((e: Error) => host.app.toast(e.message, { error: true }))}
             style={{
@@ -109,13 +126,16 @@ export function RunButtons({ host }: { host: Host }) {
               height: s.size,
               padding: 0,
               border: 0,
-              borderRadius: Math.round(s.size * 0.27),
-              background: COLORS[state],
-              color: 'white',
+              // 8px at 100%, as the kit's controls.
+              borderRadius: Math.round(s.size * 0.31),
+              background: `linear-gradient(to bottom, oklch(1 0 0 / 12%), transparent), ${COLORS[state].fill}`,
+              color: COLORS[state].ink,
               display: 'grid',
               placeItems: 'center',
               cursor: state === 'running' ? 'default' : 'pointer',
-              boxShadow: '0 1px 2px oklch(0 0 0 / 30%), 0 4px 12px -4px oklch(0 0 0 / 40%), inset 0 0 0 1px oklch(1 0 0 / 14%)',
+              // Raised off the canvas: a top light, a hairline of its own
+              // colour a shade down, a soft lift.
+              boxShadow: `inset 0 1px 0 0 oklch(1 0 0 / 22%), 0 0 0 1px color-mix(in oklab, ${COLORS[state].fill}, black 18%), 0 1px 2px oklch(0 0 0 / 22%), 0 6px 14px -6px oklch(0 0 0 / 45%)`,
             }}
           >
             <Glyph state={state} size={Math.round(s.size * 0.5)} />
@@ -135,8 +155,8 @@ function Glyph({ state, size }: { state: State | 'idle'; size: number }) {
           width: size,
           height: size,
           borderRadius: '50%',
-          border: `${Math.max(2, Math.round(size / 7))}px solid oklch(1 0 0 / 35%)`,
-          borderTopColor: 'white',
+          border: `${Math.max(2, Math.round(size / 7))}px solid color-mix(in oklab, currentColor 30%, transparent)`,
+          borderTopColor: 'currentColor',
           animation: 'workflow-spin 700ms linear infinite',
           boxSizing: 'border-box',
         }}
@@ -146,7 +166,7 @@ function Glyph({ state, size }: { state: State | 'idle'; size: number }) {
   return (
     <svg aria-hidden width={size} height={size} viewBox="0 0 24 24">
       {path ? (
-        <path d={path} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+        <path d={path} fill="none" stroke="currentColor" strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" />
       ) : (
         <path d="M8 5.2v13.6a1 1 0 0 0 1.53.85l10.6-6.8a1 1 0 0 0 0-1.7L9.53 4.35A1 1 0 0 0 8 5.2Z" fill="currentColor" />
       )}

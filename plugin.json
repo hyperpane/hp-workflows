@@ -2,7 +2,7 @@
   "manifest": 1,
   "id": "workflows",
   "name": "Workflows",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "hyperpane",
   "description": "Automations from your windows: link a file to a Widgets panel and on to the next step in Nodes mode, then press the green Run on a step's corner.",
   "icon": "icon.svg",
