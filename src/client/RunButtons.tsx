@@ -1,4 +1,4 @@
-// The Run buttons: a green tile with a play on the top-left corner
+// The Run buttons: a green round button with a play on the top-left corner
 // of every window that's a workflow's step, panning and zooming with the
 // canvas. A step says it is one (`workflow.step`: a Widgets panel with a
 // script to run; asked again with `workflow.hello` as this starts); a
@@ -126,16 +126,14 @@ export function RunButtons({ host }: { host: Host }) {
               height: s.size,
               padding: 0,
               border: 0,
-              // 8px at 100%, as the kit's controls.
-              borderRadius: Math.round(s.size * 0.31),
-              background: `linear-gradient(to bottom, oklch(1 0 0 / 12%), transparent), ${COLORS[state].fill}`,
+              // Round, as the kit's one-line controls; flat, its colour alone
+              // setting it off (no light, edge or lift).
+              borderRadius: '50%',
+              background: COLORS[state].fill,
               color: COLORS[state].ink,
               display: 'grid',
               placeItems: 'center',
               cursor: state === 'running' ? 'default' : 'pointer',
-              // Raised off the canvas: a top light, a hairline of its own
-              // colour a shade down, a soft lift.
-              boxShadow: `inset 0 1px 0 0 oklch(1 0 0 / 22%), 0 0 0 1px color-mix(in oklab, ${COLORS[state].fill}, black 18%), 0 1px 2px oklch(0 0 0 / 22%), 0 6px 14px -6px oklch(0 0 0 / 45%)`,
             }}
           >
             <Glyph state={state} size={Math.round(s.size * 0.5)} />

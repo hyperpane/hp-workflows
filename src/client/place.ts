@@ -6,7 +6,7 @@
 import type { CanvasWindow, Point } from '@hyperpane/sdk/client';
 
 /** The button's side at 100% (px); it grows and shrinks with the zoom, within reason. */
-export const SIZE = 26;
+export const SIZE = 28;
 /** How much of the button sits outside the window, each way. */
 const OUT = 0.6;
 /** Below this zoom there are no buttons (the windows are too small to tell apart). */
